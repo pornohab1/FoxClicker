@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fox Clicker 🦊</title>
+  <style>
+    body {
+      background: linear-gradient(to bottom right, #fff3d9, #ffd7a8);
+      font-family: "Comic Sans MS", sans-serif;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 40px;
+      margin-top: 40px;
+      flex-wrap: wrap;
+    }
+
+    .fox-section {
+      text-align: center;
+    }
+
+    h1 {
+      color: #c55a11;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    h1 img {
+      width: 40px;
+      height: 40px;
+    }
+
+    #fox {
+      width: 260px;
+      border-radius: 20px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: transform 0.15s ease, filter 0.3s ease;
+    }
+
+    #fox:hover {
+      transform: scale(1.05);
+      filter: brightness(1.1);
+    }
+
+    #fox:active {
+      transform: scale(0.95);
+      filter: brightness(0.9);
+    }
+
+    #coins {
+      font-size: 26px;
+      color: #444;
+      margin-top: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #coins img {
+      width: 30px;
+      height: 30px;
+    }
+
+    .shop {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      width: 340px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .shop h2 {
+      color: #c55a11;
+      text-align: center;
+    }
+
+    button {
+      background: #ffb347;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 15px;
+      margin: 5px 0;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
+    button:hover {
+      background: #ffa733;
+    }
+
+    .disabled {
+      background: #ccc !important;
+      cursor: not-allowed;
+    }
+
+    button img {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+    }
+
+    #boostTimer {
+      font-weight: bold;
+      color: #c55a11;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .info {
+      font-size: 14px;
+      color: #555;
+      margin-top: 3px;
+      text-align: center;
+    }
+
+    .coin-fly {
+      position: absolute;
+      font-size: 20px;
+      color: gold;
+      pointer-events: none;
+      animation: fly 1s ease-out forwards;
+    }
+
+    @keyframes fly {
+      0% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-80px);
+      }
+    }
+
+    @media (max-width: 800px) {
+      .container {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .shop {
+        width: 90%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="fox-section">
+      <h1><img src="img/fox.png" alt="Fox icon"/>Fox Clicker</h1>
+      <img id="fox" src="img/fox.png" alt="Fox" />
+      <div id="coins">
+        <img src="img/coin.png" alt="Coin" />
+        <span id="coinCount">0</span>
+      </div>
+    </div>
+
+    <div class="shop">
+      <h2>Shop & Upgrades</h2>
+      <div id="shopButtons"></div>
+      <hr />
+
+      <div>
+        <button id="passiveIncomeBtn">
+          <img src="img/clock.png" alt="Clock" />
+          💤 Passive Income: <span id="passiveLevel">0</span> lvl (500 coins)
+        </button>
+        <div class="info" id="passiveInfo">Next upgrade: +1 coin/sec</div>
+      </div>
+
+      <hr />
+      <button id="boost">
+        <img src="img/fire.png" alt="Fire" />
+        🔥 Boost (15000 coins)
+      </button>
+      <div id="boostTimer"></div>
+    </div>
+  </div>
+
+  <script>
+    let coins = 0;
+    let perClick = 1;
+    let passiveIncome = 0;
+    let passiveLevel = 0;
+    let passiveCost = 500;
+    let boostActive = false;
+    let boostTimeLeft = 0;
+
+    const coinDisplay = document.getElementById("coinCount");
+    const fox = document.getElementById("fox");
+    const shopDiv = document.getElementById("shopButtons");
+    const boostButton = document.getElementById("boost");
+    const boostTimer = document.getElementById("boostTimer");
+    const passiveBtn = document.getElementById("passiveIncomeBtn");
+    const passiveLevelDisplay = document.getElementById("passiveLevel");
+    const passiveInfo = document.getElementById("passiveInfo");
+
+    const items = [
+      { name: "Small Comb", cost: 100, bonus: 1, img: "img/comb1.png" },
+      { name: "Big Comb", cost: 500, bonus: 5, img: "img/comb2.png" },
+      { name: "Super Glove", cost: 1000, bonus: 10, img: "img/glove.png" },
+      { name: "Magic Paw", cost: 10000, bonus: 50, img: "img/magicpaw.png" },
+    ];
+
+    function loadGame() {
+      const saved = JSON.parse(localStorage.getItem("foxClickerSave"));
+      if (saved) {
+        coins = saved.coins || 0;
+        perClick = saved.perClick || 1;
+        passiveIncome = saved.passiveIncome || 0;
+        passiveLevel = saved.passiveLevel || 0;
+        passiveCost = saved.passiveCost || 500;
+      }
+    }
+
+    function saveGame() {
+      localStorage.setItem("foxClickerSave", JSON.stringify({
+        coins, perClick, passiveIncome, passiveLevel, passiveCost
+      }));
+    }
+
+    function updateDisplay() {
+      coinDisplay.textContent = coins;
+      passiveLevelDisplay.textContent = passiveLevel;
+      passiveBtn.innerHTML = `<img src="img/clock.png" alt="Clock"/> 💤 Passive Income: ${passiveLevel} lvl (${passiveCost} coins)`;
+      passiveInfo.textContent = `Next upgrade: +1 coin/sec (Current: +${passiveIncome}/sec)`;
+
+      document.querySelectorAll(".shop-item").forEach(btn => {
+        const cost = parseInt(btn.dataset.cost);
+        btn.classList.toggle("disabled", coins < cost);
+      });
+
+      boostButton.classList.toggle("disabled", coins < 15000 || boostActive);
+      passiveBtn.classList.toggle("disabled", coins < passiveCost);
+    }
+
+    items.forEach(item => {
+      const btn = document.createElement("button");
+      btn.innerHTML = `<img src="${item.img}" alt="icon" /> ${item.name} (${item.cost} coins)`;
+      btn.classList.add("shop-item");
+      btn.dataset.cost = item.cost;
+      btn.addEventListener("click", () => buyItem(item));
+      shopDiv.appendChild(btn);
+    });
+
+    function spawnCoinAnimation(x, y, amount) {
+      const coin = document.createElement("div");
+      coin.className = "coin-fly";
+      coin.style.left = `${x}px`;
+      coin.style.top = `${y}px`;
+      coin.textContent = `+${amount}`;
+      document.body.appendChild(coin);
+      setTimeout(() => coin.remove(), 1000);
+    }
+
+    fox.addEventListener("click", (e) => {
+      coins += perClick;
+      spawnCoinAnimation(e.pageX, e.pageY, perClick);
+      updateDisplay();
+      saveGame();
+    });
+
+    function buyItem(item) {
+      if (coins >= item.cost) {
+        coins -= item.cost;
+        perClick += item.bonus;
+        updateDisplay();
+        saveGame();
+      }
+    }
+
+    passiveBtn.addEventListener("click", () => {
+      if (coins >= passiveCost) {
+        coins -= passiveCost;
+        passiveLevel++;
+        passiveIncome = passiveLevel;
+        passiveCost = Math.floor(passiveCost * 1.5);
+        updateDisplay();
+        saveGame();
+      }
+    });
+
+    setInterval(() => {
+      if (passiveIncome > 0) {
+        coins += passiveIncome;
+        updateDisplay();
+        saveGame();
+      }
+    }, 1000);
+
+    boostButton.addEventListener("click", () => {
+      if (coins >= 15000 && !boostActive) {
+        coins -= 15000;
+        boostActive = true;
+        perClick *= 2;
+        boostTimeLeft = 30;
+        updateDisplay();
+        saveGame();
+
+        const interval = setInterval(() => {
+          boostTimeLeft--;
+          boostTimer.textContent = `Boost active for ${boostTimeLeft}s`;
+          if (boostTimeLeft <= 0) {
+            clearInterval(interval);
+            boostTimer.textContent = "";
+            perClick /= 2;
+            boostActive = false;
+            updateDisplay();
+            saveGame();
+            alert("Boost has ended!");
+          }
+        }, 1000);
+      }
+    });
+
+    loadGame();
+    updateDisplay();
+  </script>
+</body>
+</html>
